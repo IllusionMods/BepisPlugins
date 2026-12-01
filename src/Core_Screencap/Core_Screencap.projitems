@@ -14,6 +14,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)BundleLoader.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)CameraGuideLines.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Config\CameraGuideLinesType.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Config\Resolution360.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Extensions.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Renderers\I360Render.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Config\NameFormat.cs" />

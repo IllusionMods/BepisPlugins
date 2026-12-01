@@ -135,11 +135,18 @@ namespace Screencap
         /// <param name="downscaling">How much to oversize and then downscale. 1 for none.</param>
         /// <param name="transparencyMode">Should the capture be transparent</param>
         /// <returns>A RenderTexture containing the captured screenshot. Returns null if the capture fails.</returns>
-        [Obsolete("Use the overload taking AntialiasingMode instead")]
+        [Obsolete("Use the overload taking Resolution and AntialiasingMode instead")]
         public static RenderTexture CaptureRender(int? width, int? height, int? downscaling, AlphaMode? transparencyMode)
         {
             var resolution = new Resolution { width = width ?? ResolutionX.Value, height = height ?? ResolutionY.Value };
             return CaptureRender(resolution, downscaling.HasValue ? (AntialiasingMode?)AntialiasingModeUtils.FromDownscalingRate(downscaling.Value) : null, transparencyMode);
+        }
+
+        /// <returns>A RenderTexture containing the captured 360-degree screenshot. Returns null if the capture fails.</returns>
+        [Obsolete("Use the overload taking Resolution360Size and AntialiasingMode instead")]
+        public static RenderTexture Capture360(int? resolution, bool faceCameraDirection)
+        {
+            return Capture360(resolution.HasValue ? (Resolution360Size?)resolution.Value : null, faceCameraDirection, null);
         }
 
         /// <summary>
@@ -150,12 +157,14 @@ namespace Screencap
         /// </summary>
         /// <param name="resolution">Optional resolution for the screenshot. Defaults to the configured 360 resolution.</param>
         /// <param name="faceCameraDirection">If true, the capture will face the camera's current direction.</param>
+        /// <param name="antialiasing">Optional antialiasing mode. Defaults to the configured antialiasing mode.</param>
         /// <returns>A RenderTexture containing the captured 360-degree screenshot. Returns null if the capture fails.</returns>
-        public static RenderTexture Capture360(int? resolution = null, bool faceCameraDirection = true)
+        public static RenderTexture Capture360(Resolution360Size? resolution = null, bool faceCameraDirection = true, AntialiasingMode? antialiasing = null)
         {
             try
             {
-                return I360Render.CaptureTex(resolution ?? Resolution360.Value, faceCameraDirection: faceCameraDirection, is180: is180.Value);
+                var aa = antialiasing ?? AntiAliasingMode.Value;
+                return I360Render.CaptureTex((int)(resolution ?? Resolution360.Value), faceCameraDirection: faceCameraDirection, is180: is180.Value, multisamplingGridSize: aa.GetMultisamplingGridSize());
             }
             catch (Exception ex)
             {
@@ -255,7 +264,7 @@ namespace Screencap
         public static ConfigEntry<string> FilenamePrefix { get; private set; }
 
         public static ConfigEntry<KeyboardShortcut> KeyCapture360 { get; private set; }
-        public static ConfigEntry<int> Resolution360 { get; private set; }
+        public static ConfigEntry<Resolution360Size> Resolution360 { get; private set; }
         public static ConfigEntry<bool> is180 { get; private set; }
         public static ConfigEntry<bool> UseLegacy360Capture { get; private set; }
         public static ConfigEntry<KeyboardShortcut> KeyCaptureAlphaIn3D { get; private set; }
@@ -365,8 +374,8 @@ namespace Screencap
 
             Resolution360 = Config.Bind(
                 "360 Screenshots", "360 screenshot resolution",
-                4096,
-                new ConfigDescription("Horizontal resolution (width) of 360 degree/panorama screenshots. Decrease if you have issues. WARNING: Memory usage can get VERY high - 4096 needs around 4GB of free RAM/VRAM to create, 8192 will need much more.", new AcceptableValueList<int>(1024, 2048, 4096, 8192)));
+                Resolution360Size._4096,
+                new ConfigDescription("Horizontal resolution (width) of 360 degree/panorama screenshots. Decrease if you have issues. WARNING: Memory usage can get VERY high - 4096 needs around 4GB of free RAM/VRAM to create, 8192 will need much more."));
 
             is180 = Config.Bind(
                 "360 Screenshots", "Use 180 mode instead of 360",
