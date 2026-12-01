@@ -107,16 +107,15 @@ namespace Screencap
         /// You have to pass the output texture to RenderTexture.ReleaseTemporary after you are done with it.
         /// Remember to call <see cref="FirePreCapture"/> and <see cref="FirePostCapture"/> before and after the capture (can do multiple captures in-between).
         /// </summary>
-        /// <param name="width">Width of the resulting capture, after downscaling</param>
-        /// <param name="height">Height of the resulting capture, after downscaling</param>
-        /// <param name="downscaling">How much to oversize and then downscale. 1 for none.</param>
+        /// <param name="resolution">Resolution of the resulting capture, after downscaling. Defaults to the configured render resolution.</param>
+        /// <param name="antialiasing">Antialiasing mode to use. Defaults to the configured antialiasing mode.</param>
         /// <param name="transparencyMode">Should the capture be transparent</param>
         /// <returns>A RenderTexture containing the captured screenshot. Returns null if the capture fails.</returns>
-        public static RenderTexture CaptureRender(int? width = null, int? height = null, int? downscaling = null, AlphaMode? transparencyMode = null)
+        public static RenderTexture CaptureRender(Resolution? resolution = null, AntialiasingMode? antialiasing = null, AlphaMode? transparencyMode = null)
         {
             try
             {
-                return Instance.DoCaptureRender(width ?? ResolutionX.Value, height ?? ResolutionY.Value, downscaling ?? DownscalingRate.Value, transparencyMode ?? CaptureAlphaMode.Value);
+                return Instance.DoCaptureRender(resolution ?? new Resolution { width = ResolutionX.Value, height = ResolutionY.Value }, antialiasing ?? AntiAliasingMode.Value, transparencyMode ?? CaptureAlphaMode.Value);
             }
             catch (Exception ex)
             {
@@ -129,7 +128,22 @@ namespace Screencap
         }
 
         /// <summary>
-        /// Captures a 360-degree screenshot around the current camera. By default values from current config are used.
+        /// Capture the screen into a texture based on supplied arguments. By default values from current config are used.
+        /// </summary>
+        /// <param name="width">Width of the resulting capture, after downscaling</param>
+        /// <param name="height">Height of the resulting capture, after downscaling</param>
+        /// <param name="downscaling">How much to oversize and then downscale. 1 for none.</param>
+        /// <param name="transparencyMode">Should the capture be transparent</param>
+        /// <returns>A RenderTexture containing the captured screenshot. Returns null if the capture fails.</returns>
+        [Obsolete("Use the overload taking AntialiasingMode instead")]
+        public static RenderTexture CaptureRender(int? width, int? height, int? downscaling, AlphaMode? transparencyMode)
+        {
+            var resolution = new Resolution { width = width ?? ResolutionX.Value, height = height ?? ResolutionY.Value };
+            return CaptureRender(resolution, downscaling.HasValue ? (AntialiasingMode?)AntialiasingModeUtils.FromDownscalingRate(downscaling.Value) : null, transparencyMode);
+        }
+
+        /// <summary>
+        /// Captures a 360-degree screenshot around the current camera. By default
         /// The created image is in equirectangular format and can be viewed by most 360 image viewers.
         /// You have to pass the output texture to RenderTexture.ReleaseTemporary after you are done with it.
         /// Remember to call <see cref="FirePreCapture"/> and <see cref="FirePostCapture"/> before and after the capture (can do multiple captures in-between).
@@ -230,7 +244,7 @@ namespace Screencap
         public static ConfigEntry<int> ResolutionX { get; private set; }
         public static ConfigEntry<int> ResolutionY { get; private set; }
         public static ConfigEntry<bool> ResolutionAllowExtreme { get; private set; }
-        public static ConfigEntry<int> DownscalingRate { get; private set; }
+        public static ConfigEntry<AntialiasingMode> AntiAliasingMode { get; private set; }
         public static ConfigEntry<AlphaMode> CaptureAlphaMode { get; private set; }
         public static ConfigEntry<int> UIShotUpscale { get; private set; }
         public static ConfigEntry<bool> ScreenshotMessage { get; private set; }
@@ -276,10 +290,10 @@ namespace Screencap
                 new KeyboardShortcut(KeyCode.F11, KeyCode.LeftShift),
                 new ConfigDescription("Open a quick access window with the most common settings."));
 
-            DownscalingRate = Config.Bind(
-                "Render Settings", "Screenshot upsampling ratio",
-                2,
-                new ConfigDescription("Capture screenshots in a higher resolution and then downscale them to desired size. Prevents aliasing, perserves small details and gives a smoother result, but takes longer to create.", new AcceptableValueRange<int>(1, 4)));
+            AntiAliasingMode = Config.Bind(
+                "Render Settings", "Antialiasing mode",
+                AntialiasingMode.Default,
+                new ConfigDescription("Antialiasing used for rendered screenshots. Supersampling captures at a higher resolution and downscales (high VRAM usage). Multisampling captures multiple times and merges (low VRAM usage, experimental, takes longer). Only one mode can be active at a time."));
 
             ScreenshotMessage = Config.Bind(
                 "General", "Show messages on screen",
@@ -793,37 +807,24 @@ namespace Screencap
             GUILayout.BeginVertical(GUI.skin.box);
             {
                 GUILayout.Label(
-                    new GUIContent("Supersampling AA rate",
-                        "Capture at higher resolution and downscale, high VRAM usage"), titleStyle);
+                    new GUIContent("Antialiasing",
+                        "Supersampling: capture at higher resolution and downscale, high VRAM usage. Multisampling: capture multiple times and merge, low VRAM usage, experimental"), titleStyle);
 
-                GUILayout.BeginHorizontal();
+                var aaModes = AntialiasingModeUtils.AllModes;
+                for (var start = 0; start < aaModes.Length; start += 4)
                 {
-                    int downscale = (int)System.Math.Round(GUILayout.HorizontalSlider(DownscalingRate.Value, 1, 4));
-
-                    GUILayout.Label($"{downscale}x", slidebarTextStyle, GUILayout.ExpandWidth(false));
-                    DownscalingRate.Value = downscale;
+                    GUILayout.BeginHorizontal();
+                    {
+                        for (var i = start; i < System.Math.Min(start + 4, aaModes.Length); i++)
+                        {
+                            GUI.changed = false;
+                            var mode = aaModes[i];
+                            var val = GUILayout.Toggle(AntiAliasingMode.Value == mode, mode.GetShortName());
+                            if (GUI.changed && val) AntiAliasingMode.Value = mode;
+                        }
+                    }
+                    GUILayout.EndHorizontal();
                 }
-                GUILayout.EndHorizontal();
-
-#if KK || KKS || EC //TODO Add multisampling to all types of screenshots in all games
-
-                GUILayout.Space(3);
-
-                GUILayout.Label(
-                    new GUIContent("Multisampling AA samples",
-                        "Capture multiple times and merge, low VRAM usage, experimental"), titleStyle);
-
-                GUILayout.BeginHorizontal();
-                {
-                    var multiGrid = MultisamplingGridSize.Value;
-                    MultisamplingGridSize.Value = Mathf.RoundToInt(GUILayout.HorizontalSlider(multiGrid, 1, 20));
-
-                    GUILayout.Label(multiGrid <= 1 ? "Off" : $"{multiGrid * multiGrid}", slidebarTextStyle,
-                        GUILayout.ExpandWidth(false));
-                }
-                GUILayout.EndHorizontal();
-
-#endif
             }
             GUILayout.EndVertical();
 

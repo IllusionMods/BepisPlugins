@@ -15,14 +15,15 @@ namespace alphaShot
         private static readonly int AlphaBNameID = Shader.PropertyToID("_alpha_b");
         private static readonly int LineWidthSNameID = Shader.PropertyToID("_LineWidthS");
 
-        public RenderTexture CaptureTex(int resolutionX, int resolutionY, int downscalingRate, int multisamplingGridSize, AlphaMode mode)
+        public RenderTexture CaptureTex(Resolution resolution, AntialiasingMode antialiasing, AlphaMode mode)
         {
             Shader.SetGlobalTexture(AlphaMaskNameID, Texture2D.whiteTexture);
             Shader.SetGlobalInt(AlphaANameID, 1);
             Shader.SetGlobalInt(AlphaBNameID, 1);
             Shader.SetGlobalInt(LineWidthSNameID, 1);
-            int newWidth = resolutionX * downscalingRate;
-            int newHeight = resolutionY * downscalingRate;
+            var downscalingRate = antialiasing.GetDownscalingRate();
+            int newWidth = resolution.width * downscalingRate;
+            int newHeight = resolution.height * downscalingRate;
 
             // Fix depth of field
             float orgBlurSize = 0.0f;
@@ -48,7 +49,7 @@ namespace alphaShot
                     mode = AlphaMode.None;
             }
 
-            var result = BundleLoader.DoMultisampling(newWidth, newHeight, multisamplingGridSize, () => CaptureSample(newWidth, newHeight, mode));
+            var result = BundleLoader.DoMultisampling(newWidth, newHeight, antialiasing.GetMultisamplingGridSize(), () => CaptureSample(newWidth, newHeight, mode));
 
             // Recover depth of field
             if (dof != null)
@@ -57,7 +58,7 @@ namespace alphaShot
             }
 
             if (downscalingRate > 1)
-                result = BundleLoader.ScaleTex(result, resolutionX, resolutionY);
+                result = BundleLoader.ScaleTex(result, resolution.width, resolution.height);
             return result;
         }
 

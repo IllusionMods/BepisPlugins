@@ -112,9 +112,10 @@ namespace Screencap
                 yield return WriteTex(output, alpha, filename);
         }
 
-        private RenderTexture DoCaptureRender(int width, int height, int downscaling, AlphaMode transparencyMode)
+        private RenderTexture DoCaptureRender(Resolution resolution, AntialiasingMode antialiasing, AlphaMode transparencyMode)
         {
-            return transparencyMode == AlphaMode.None ? CaptureOpaque(width, height, downscaling) : CaptureTransparent(width, height, downscaling);
+            var downscaling = antialiasing.GetDownscalingRate();
+            return BundleLoader.DoMultisampling(resolution.width, resolution.height, antialiasing.GetMultisamplingGridSize(), () => transparencyMode == AlphaMode.None ? CaptureOpaque(resolution.width, resolution.height, downscaling) : CaptureTransparent(resolution.width, resolution.height, downscaling));
         }
 
         /// <summary>
@@ -246,7 +247,7 @@ namespace Screencap
             // - WhenUpsampling: Only disable when downscaling > 1 to prevent artifacts
             // - Never: Keep AO enabled
             // Returns list of disabled AO components to re-enable later
-            if (DisableAO.Value == DisableAOSetting.Always || DisableAO.Value == DisableAOSetting.WhenUpsampling && DownscalingRate.Value > 1)
+            if (DisableAO.Value == DisableAOSetting.Always || DisableAO.Value == DisableAOSetting.WhenUpsampling && AntiAliasingMode.Value.GetDownscalingRate() > 1)
                 foreach (var vol in FindObjectsOfType<PostProcessVolume>())
                 {
                     if (vol.profile.TryGetSettings(out AmbientOcclusion ao))
@@ -335,7 +336,7 @@ namespace Screencap
             Camera.current.targetTexture = oldRtc;
 
             // Restore postprocessing settings
-            if (DisableAO.Value == DisableAOSetting.Always || DisableAO.Value == DisableAOSetting.WhenUpsampling && DownscalingRate.Value > 1)
+            if (DisableAO.Value == DisableAOSetting.Always || DisableAO.Value == DisableAOSetting.WhenUpsampling && AntiAliasingMode.Value.GetDownscalingRate() > 1)
                 foreach (var ao in aos)
                     ao.enabled.value = true;
 

@@ -11,47 +11,78 @@ namespace Screencap
     /// </summary>  
     public enum AntialiasingMode
     {
-        [Description("No antialiasing")]
-        None = 0,
-        Default = 1,
-        SuperSamplingX2 = 1,
-        SuperSamplingX3 = 2,
-        SuperSamplingX4 = 3,
-        MultiSamplingLow = 10,
-        MultiSamplingMedium = 11,
-        MultiSamplingHigh = 12,
+        [Description("No antialiasing")] None = 0,
+
+        [Description("Supersampling 2x")] SuperSamplingX2 = 2,
+        [Description("Supersampling 3x")] SuperSamplingX3 = 3,
+        [Description("Supersampling 4x")] SuperSamplingX4 = 4,
+
+        [Description("Multisampling Fast")] MultiSamplingLow = 10,
+        [Description("Multisampling Medium")] MultiSamplingMedium = 11,
+        [Description("Multisampling Slow")] MultiSamplingHigh = 12,
+
+        Default = SuperSamplingX2,
     }
 
-//    internal static class AntialiasingModeUtils
-//    {
-//        private static string GetDisplayName(this AlphaMode mode)
-//        {
-//            switch (mode)
-//            {
-//                case AlphaMode.None:
-//                    return "No";
-//#if HS2 || AI
-//                    case AlphaMode.composite:
-//                        return "Composite";
-//#else
-//                case AlphaMode.blackout:
-//                    return "Cutout";
-//                case AlphaMode.rgAlpha:
-//                    return "Gradual";
-//#endif
-//                default:
-//                    return null;
-//            }
-//            ;
-//        }
-//
-//        public static readonly AlphaMode Default =
-//#if HS2 || AI
-//                AlphaMode.composite;
-//#else
-//            AlphaMode.rgAlpha;
-//#endif
-//
-//        public static readonly string[] AllModes = Enum.GetValues(typeof(AlphaMode)).Cast<AlphaMode>().OrderBy(x => (int)x).Select(x => x.GetDisplayName()).ToArray();
-//    }
+    internal static class AntialiasingModeUtils
+    {
+        public static readonly AntialiasingMode[] AllModes =
+        {
+            AntialiasingMode.None,
+            AntialiasingMode.SuperSamplingX2,
+            AntialiasingMode.SuperSamplingX3,
+            AntialiasingMode.SuperSamplingX4,
+            AntialiasingMode.MultiSamplingLow,
+            AntialiasingMode.MultiSamplingMedium,
+            AntialiasingMode.MultiSamplingHigh,
+        };
+
+        public static int GetDownscalingRate(this AntialiasingMode mode)
+        {
+            switch (mode)
+            {
+                case AntialiasingMode.SuperSamplingX2: return 2;
+                case AntialiasingMode.SuperSamplingX3: return 3;
+                case AntialiasingMode.SuperSamplingX4: return 4;
+                default: return 1;
+            }
+        }
+
+        public static int GetMultisamplingGridSize(this AntialiasingMode mode)
+        {
+            switch (mode)
+            {
+                case AntialiasingMode.MultiSamplingLow: return 3;
+                case AntialiasingMode.MultiSamplingMedium: return 5;
+                case AntialiasingMode.MultiSamplingHigh: return 7;
+                default: return 1;
+            }
+        }
+
+        public static AntialiasingMode FromDownscalingRate(int rate)
+        {
+            switch (rate)
+            {
+                case 2: return AntialiasingMode.SuperSamplingX2;
+                case 3: return AntialiasingMode.SuperSamplingX3;
+                case 4: return AntialiasingMode.SuperSamplingX4;
+                default: return AntialiasingMode.None;
+            }
+        }
+
+        public static string GetShortName(this AntialiasingMode mode)
+        {
+            switch (mode)
+            {
+                case AntialiasingMode.None: return "Off";
+                case AntialiasingMode.SuperSamplingX2: return "2x";
+                case AntialiasingMode.SuperSamplingX3: return "3x";
+                case AntialiasingMode.SuperSamplingX4: return "4x";
+                case AntialiasingMode.MultiSamplingLow: return "MS 3";
+                case AntialiasingMode.MultiSamplingMedium: return "MS 5";
+                case AntialiasingMode.MultiSamplingHigh: return "MS 7";
+                default: return mode.ToString();
+            }
+        }
+    }
 }
