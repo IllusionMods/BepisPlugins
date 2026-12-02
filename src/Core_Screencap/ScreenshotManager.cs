@@ -261,8 +261,6 @@ namespace Screencap
         public static ConfigEntry<int> ResolutionY { get; private set; }
         public static ConfigEntry<bool> ResolutionAllowExtreme { get; private set; }
         public static ConfigEntry<AntialiasingMode> AntiAliasingMode { get; private set; }
-        [System.Obsolete("Use AntiAliasingMode instead. Kept in sync with it.")]
-        public static ConfigEntry<int> DownscalingRate { get; private set; }
         public static ConfigEntry<AlphaMode> CaptureAlphaMode { get; private set; }
         public static ConfigEntry<int> UIShotUpscale { get; private set; }
         public static ConfigEntry<bool> ScreenshotMessage { get; private set; }
@@ -851,7 +849,7 @@ namespace Screencap
                         {
                             GUI.changed = false;
                             var mode = aaModes[i];
-                            var val = GUILayout.Toggle(AntiAliasingMode.Value == mode, mode.GetShortName());
+                            var val = GUILayout.Toggle(AntiAliasingMode.Value == mode, mode.GetContent());
                             if (GUI.changed && val) AntiAliasingMode.Value = mode;
                         }
                     }
