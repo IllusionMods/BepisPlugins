@@ -51,38 +51,32 @@ namespace Sideloader.AutoResolver
                     //Match objects from the StudioResolveInfo to objects in the scene based on the item order that was generated and saved to the scene data
                     foreach (StudioResolveInfo extResolve in extInfo)
                     {
-                        int NewDicKey = ItemImportOrder.Where(x => x.Value == extResolve.ObjectOrder).Select(x => x.Key).FirstOrDefault();
-
-                        //Console.WriteLine($"NEW KEY: {NewDicKey}  ORDER: {extResolve.ObjectOrder}  NAME: {extResolve.Name}");
-                        if (!ObjectList.TryGetValue(NewDicKey, out var objectInfo))
-                        {
-                            Sideloader.Logger.LogWarning("Corrupted Sideloader data, some items might not load properly");
-                            continue;
-                        }
-
-                        if (objectInfo is OIItemInfo Item)
+                        // Items, lights and characters each count their own ObjectOrder, so an order
+                        // can name one of each. Take the object of that order in each list whose ID
+                        // (saved as extResolve.Slot) matches.
+                        int FindKey(Dictionary<int, int> order) => order.Where(x => x.Value == extResolve.ObjectOrder).Select(x => x.Key).DefaultIfEmpty(-1).First();
+                        int NewDicKey = FindKey(ItemImportOrder);
+                        if (ObjectList.TryGetValue(NewDicKey, out var objectInfo) && objectInfo is OIItemInfo Item && Item.no == extResolve.Slot)
                         {
                             ResolveStudioObject(extResolve, Item);
                             ObjectList.Remove(NewDicKey);
+                            continue;
                         }
-                        else
+                        NewDicKey = FindKey(LightImportOrder);
+                        if (ObjectList.TryGetValue(NewDicKey, out objectInfo) && objectInfo is OILightInfo Light && Light.no == extResolve.Slot)
                         {
-                            NewDicKey = LightImportOrder.Where(x => x.Value == extResolve.ObjectOrder).Select(x => x.Key).FirstOrDefault();
-                            if (objectInfo is OILightInfo Light)
-                            {
-                                ResolveStudioObject(extResolve, Light);
-                                ObjectList.Remove(NewDicKey);
-                            }
-                            else
-                            {
-                                NewDicKey = CharImportOrder.Where(x => x.Value == extResolve.ObjectOrder).Select(x => x.Key).FirstOrDefault();
-                                if (objectInfo is OICharInfo CharInfo)
-                                {
-                                    ResolveStudioObject(extResolve, CharInfo);
-                                    ObjectList.Remove(NewDicKey);
-                                }
-                            }
+                            ResolveStudioObject(extResolve, Light);
+                            ObjectList.Remove(NewDicKey);
+                            continue;
                         }
+                        NewDicKey = FindKey(CharImportOrder);
+                        if (ObjectList.TryGetValue(NewDicKey, out objectInfo) && objectInfo is OICharInfo CharInfo && CharInfo.animeInfo.no == extResolve.Slot)
+                        {
+                            ResolveStudioObject(extResolve, CharInfo);
+                            ObjectList.Remove(NewDicKey);
+                            continue;
+                        }
+                        Sideloader.Logger.LogWarning("Corrupted Sideloader data, some items might not load properly");
                     }
                 }
 
