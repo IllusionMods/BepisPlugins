@@ -9,10 +9,12 @@
     <Import_RootNamespace>Core_Screencap</Import_RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)Config\AntialiasingMode.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Config\AlphaMode.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)BundleLoader.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)CameraGuideLines.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Config\CameraGuideLinesType.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Config\Resolution360.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Extensions.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Renderers\I360Render.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Config\NameFormat.cs" />
@@ -68,7 +70,6 @@
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)Resources\screencap.unity3d" />
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="$(MSBuildThisFileDirectory)Config\" />
     <Folder Include="$(MSBuildThisFileDirectory)Renderers\" />
   </ItemGroup>
   <ItemGroup>

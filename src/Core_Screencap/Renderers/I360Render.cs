@@ -65,7 +65,7 @@ namespace Screencap
             }
         }
 
-        public static RenderTexture CaptureTex(int width = 1024, Camera renderCam = null, bool faceCameraDirection = true, bool is180 = false)
+        public static RenderTexture CaptureTex(int width = 1024, Camera renderCam = null, bool faceCameraDirection = true, bool is180 = false, int multisamplingGridSize = 1, Vector2 jitter = default)
         {
             Init();
 
@@ -74,6 +74,14 @@ namespace Screencap
                 renderCam = Camera.main;
                 if (renderCam == null)
                     throw new Exception("No camera detected");
+            }
+
+            if (multisamplingGridSize > 1 && !ScreenshotManager.UseLegacy360Capture.Value)
+            {
+                var size = Mathf.Min(Mathf.NextPowerOfTwo(width), 16384);
+                var outWidth = is180 ? size / 2 : size;
+                var outHeight = size / 2;
+                return BundleLoader.DoMultisampling(outWidth, outHeight, multisamplingGridSize, offset => CaptureTex(width, renderCam, faceCameraDirection, is180, 1, offset));
             }
 
             var disableTypes = new[]
@@ -113,7 +121,7 @@ namespace Screencap
                 }
                 else
                 {
-                    RenderCubemapFaces(renderCam, cubemap, cubemapSize);
+                    RenderCubemapFaces(renderCam, cubemap, cubemapSize, jitter);
                 }
 
                 BundleLoader.MatEquirectangularConverter.SetFloat(_paddingX,
@@ -161,7 +169,7 @@ namespace Screencap
 
         /// Renders the cubemap one face at a time instead of using Camera.RenderToCubemap.
         /// RenderToCubemap renders a single stream and drops transparent-queue objects, which loses placed items.
-        private static void RenderCubemapFaces(Camera renderCam, RenderTexture cubemap, int faceSize)
+        private static void RenderCubemapFaces(Camera renderCam, RenderTexture cubemap, int faceSize, Vector2 jitter)
         {
             var faceTarget = RenderTexture.GetTemporary(faceSize, faceSize, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
             var flipped = RenderTexture.GetTemporary(faceSize, faceSize, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
@@ -179,11 +187,13 @@ namespace Screencap
                 renderCam.fieldOfView = 90f;
                 renderCam.aspect = 1f;
                 renderCam.rect = new Rect(0f, 0f, 1f, 1f);
+                // Jitter is in equirectangular output pixels, one of which spans 4 cubemap face pixels (360 degrees over faceSize vs 90 degrees over faceSize)
+                var faceJitter = jitter * 4f;
                 for (int i = 0; i < 6; i++)
                 {
                     renderCam.transform.rotation = Quaternion.LookRotation(FaceDirections[i], FaceUpVectors[i]);
                     renderCam.targetTexture = faceTarget;
-                    renderCam.Render();
+                    BundleLoader.RenderWithJitter(renderCam, faceJitter, faceSize, faceSize, renderCam.Render);
                     renderCam.targetTexture = targetTexture;
 
                     Graphics.SetRenderTarget(flipped);
