@@ -1,6 +1,5 @@
-using System;
 using System.ComponentModel;
-using System.Linq;
+using UnityEngine;
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
@@ -70,18 +69,18 @@ namespace Screencap
             }
         }
 
-        public static string GetShortName(this AntialiasingMode mode)
+        public static GUIContent GetContent(this AntialiasingMode mode)
         {
             switch (mode)
             {
-                case AntialiasingMode.None: return "Off";
-                case AntialiasingMode.SuperSamplingX2: return "2x";
-                case AntialiasingMode.SuperSamplingX3: return "3x";
-                case AntialiasingMode.SuperSamplingX4: return "4x";
-                case AntialiasingMode.MultiSamplingLow: return "MS Lo";
-                case AntialiasingMode.MultiSamplingMedium: return "MS Med";
-                case AntialiasingMode.MultiSamplingHigh: return "MS Hi";
-                default: return mode.ToString();
+                case AntialiasingMode.None: return new GUIContent("Off", "Game's own AA is left on");
+                case AntialiasingMode.SuperSamplingX2: return new GUIContent("2x", "Supersampling 2x");
+                case AntialiasingMode.SuperSamplingX3: return new GUIContent("3x", "Supersampling 3x");
+                case AntialiasingMode.SuperSamplingX4: return new GUIContent("4x", "Supersampling 4x");
+                case AntialiasingMode.MultiSamplingLow: return new GUIContent("MS Low", "Multisampling low sample count");
+                case AntialiasingMode.MultiSamplingMedium: return new GUIContent("MS Med", "Multisampling optimal sample count");
+                case AntialiasingMode.MultiSamplingHigh: return new GUIContent("MS High", "Multisampling high sample count");
+                default: return new GUIContent(mode.ToString());
             }
         }
     }
