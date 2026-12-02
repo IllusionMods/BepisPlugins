@@ -126,7 +126,23 @@ namespace Screencap
             Camera.CameraCallback applyJitter = c =>
             {
                 if (c == cam)
-                    ApplyJitter(cam, jitter, resolutionX, resolutionY);
+                {
+                    cam.ResetProjectionMatrix();
+
+                    var matrix = cam.projectionMatrix;
+                    if (cam.orthographic)
+                    {
+                        matrix[0, 3] += 2f * jitter.x / resolutionX;
+                        matrix[1, 3] += 2f * jitter.y / resolutionY;
+                    }
+                    else
+                    {
+                        matrix[0, 2] += 2f * jitter.x / resolutionX;
+                        matrix[1, 2] += 2f * jitter.y / resolutionY;
+                    }
+
+                    cam.projectionMatrix = matrix;
+                }
             };
 
             Camera.onPreRender += applyJitter;
@@ -139,25 +155,6 @@ namespace Screencap
                 Camera.onPreRender -= applyJitter;
                 cam.ResetProjectionMatrix();
             }
-        }
-
-        private static void ApplyJitter(Camera cam, Vector2 jitter, int resolutionX, int resolutionY)
-        {
-            cam.ResetProjectionMatrix();
-
-            var matrix = cam.projectionMatrix;
-            if (cam.orthographic)
-            {
-                matrix[0, 3] += 2f * jitter.x / resolutionX;
-                matrix[1, 3] += 2f * jitter.y / resolutionY;
-            }
-            else
-            {
-                matrix[0, 2] += 2f * jitter.x / resolutionX;
-                matrix[1, 2] += 2f * jitter.y / resolutionY;
-            }
-
-            cam.projectionMatrix = matrix;
         }
 
         /// <summary>

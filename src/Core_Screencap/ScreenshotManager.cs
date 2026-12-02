@@ -62,7 +62,7 @@ namespace Screencap
         /// <summary>
         /// Triggers the pre-capture event, allowing other plugins to perform actions before a screenshot is taken.
         /// Usually used to disable effects that might interfere with the screenshot capture.
-        /// Call this before any <see cref="CaptureRender"/> or <see cref="Capture360"/> calls.
+        /// Call this before any CaptureRender or Capture360 calls.
         /// Always remember to call <see cref="FirePostCapture"/> after the capture is done to restore any changes made by plugins.
         /// </summary>
         public static void FirePreCapture()
@@ -103,7 +103,7 @@ namespace Screencap
         }
 
         /// <summary>
-        /// Capture the screen into a texture based on supplied arguments. By default values from current config are used.
+        /// Capture the screen into a texture based on supplied arguments. By default, values from current config are used.
         /// You have to pass the output texture to RenderTexture.ReleaseTemporary after you are done with it.
         /// Remember to call <see cref="FirePreCapture"/> and <see cref="FirePostCapture"/> before and after the capture (can do multiple captures in-between).
         /// </summary>
@@ -115,7 +115,9 @@ namespace Screencap
         {
             try
             {
-                return Instance.DoCaptureRender(resolution ?? new Resolution { width = ResolutionX.Value, height = ResolutionY.Value }, antialiasing ?? AntiAliasingMode.Value, transparencyMode ?? CaptureAlphaMode.Value);
+                return Instance.DoCaptureRender(resolution ?? new Resolution { width = ResolutionX.Value, height = ResolutionY.Value },
+                    antialiasing ?? AntiAliasingMode.Value,
+                    transparencyMode ?? CaptureAlphaMode.Value);
             }
             catch (Exception ex)
             {
@@ -128,43 +130,24 @@ namespace Screencap
         }
 
         /// <summary>
-        /// Capture the screen into a texture based on supplied arguments. By default values from current config are used.
-        /// </summary>
-        /// <param name="width">Width of the resulting capture, after downscaling</param>
-        /// <param name="height">Height of the resulting capture, after downscaling</param>
-        /// <param name="downscaling">How much to oversize and then downscale. 1 for none.</param>
-        /// <param name="transparencyMode">Should the capture be transparent</param>
-        /// <returns>A RenderTexture containing the captured screenshot. Returns null if the capture fails.</returns>
-        [Obsolete("Use the overload taking Resolution and AntialiasingMode instead")]
-        public static RenderTexture CaptureRender(int? width, int? height, int? downscaling, AlphaMode? transparencyMode)
-        {
-            var resolution = new Resolution { width = width ?? ResolutionX.Value, height = height ?? ResolutionY.Value };
-            return CaptureRender(resolution, downscaling.HasValue ? (AntialiasingMode?)AntialiasingModeUtils.FromDownscalingRate(downscaling.Value) : null, transparencyMode);
-        }
-
-        /// <returns>A RenderTexture containing the captured 360-degree screenshot. Returns null if the capture fails.</returns>
-        [Obsolete("Use the overload taking Resolution360Size and AntialiasingMode instead")]
-        public static RenderTexture Capture360(int? resolution, bool faceCameraDirection)
-        {
-            return Capture360(resolution.HasValue ? (Resolution360Size?)resolution.Value : null, faceCameraDirection, null);
-        }
-
-        /// <summary>
-        /// Captures a 360-degree screenshot around the current camera. By default
+        /// Captures a 360-degree screenshot around the current camera. Can be used as a cubemap or equirectangular panorama. By default, values from current config are used.
         /// The created image is in equirectangular format and can be viewed by most 360 image viewers.
         /// You have to pass the output texture to RenderTexture.ReleaseTemporary after you are done with it.
         /// Remember to call <see cref="FirePreCapture"/> and <see cref="FirePostCapture"/> before and after the capture (can do multiple captures in-between).
         /// </summary>
         /// <param name="resolution">Optional resolution for the screenshot. Defaults to the configured 360 resolution.</param>
         /// <param name="faceCameraDirection">If true, the capture will face the camera's current direction.</param>
-        /// <param name="antialiasing">Optional antialiasing mode. Defaults to the configured antialiasing mode.</param>
+        /// <param name="only180">Only capture half of the view in a 180 degree format.</param>
+        /// <param name="antialiasing">Optional antialiasing mode. Defaults to the configured antialiasing mode. Only multisampling is supported.</param>
         /// <returns>A RenderTexture containing the captured 360-degree screenshot. Returns null if the capture fails.</returns>
-        public static RenderTexture Capture360(Resolution360Size? resolution = null, bool faceCameraDirection = true, AntialiasingMode? antialiasing = null)
+        public static RenderTexture Capture360(Resolution360Size? resolution = null, bool faceCameraDirection = true, bool only180 = false, AntialiasingMode? antialiasing = null)
         {
             try
             {
-                var aa = antialiasing ?? AntiAliasingMode.Value;
-                return I360Render.CaptureTex((int)(resolution ?? Resolution360.Value), faceCameraDirection: faceCameraDirection, is180: is180.Value, multisamplingGridSize: aa.GetMultisamplingGridSize());
+                return I360Render.CaptureTex(width: (int)(resolution ?? Resolution360.Value),
+                    faceCameraDirection: faceCameraDirection,
+                    is180: only180,
+                    multisamplingGridSize: (antialiasing ?? AntiAliasingMode.Value).GetMultisamplingGridSize());
             }
             catch (Exception ex)
             {
@@ -177,7 +160,7 @@ namespace Screencap
         }
 
         /// <summary>
-        /// Create a stereoscopic 3D screenshot by taking two separate screenshots for each eye. By default values from current config are used.
+        /// Create a stereoscopic 3D screenshot by taking two separate screenshots for each eye. By default, values from current config are used.
         /// You have to pass the output texture to RenderTexture.ReleaseTemporary after you are done with it.
         /// Remember to call <see cref="FirePreCapture"/> and <see cref="FirePostCapture"/> before and after the capture (can do multiple captures in-between).
         /// </summary>
@@ -198,7 +181,9 @@ namespace Screencap
                 var flipEyesValue = flipEyes ?? FlipEyesIn3DCapture.Value;
                 var overlapOffsetValue = overlapOffset ?? ImageSeparationOffset.Value;
 
-                var targetTr = Camera.main.transform;
+                var camera = Camera.main;
+                if (camera == null) throw new InvalidOperationException("Camera.main is null");
+                var targetTr = camera.transform;
                 var origPos = targetTr.position;
 
                 // Move the camera to simulate the left eye and capture the image
@@ -231,6 +216,28 @@ namespace Screencap
 
             return result;
         }
+
+        #endregion
+
+        #region Obsolete API
+
+        /// <inheritdoc cref="CaptureRender(UnityEngine.Resolution?,Screencap.AntialiasingMode?,Screencap.AlphaMode?)" />
+        [Obsolete("Use the overload taking Resolution and AntialiasingMode instead")]
+        public static RenderTexture CaptureRender(int? width, int? height, int? downscaling, AlphaMode? transparencyMode)
+        {
+            var resolution = new Resolution { width = width ?? ResolutionX.Value, height = height ?? ResolutionY.Value };
+            return CaptureRender(resolution, downscaling.HasValue ? (AntialiasingMode?)AntialiasingModeUtils.FromDownscalingRate(downscaling.Value) : null, transparencyMode);
+        }
+
+        /// <inheritdoc cref="Capture360(Resolution360Size?, bool, bool, AntialiasingMode?)" />
+        [Obsolete("Use the overload taking Resolution360Size and AntialiasingMode instead")]
+        public static RenderTexture Capture360(int? resolution, bool faceCameraDirection)
+        {
+            return Capture360(resolution.HasValue ? (Resolution360Size?)resolution.Value : null, faceCameraDirection, is180.Value, AntiAliasingMode.Value);
+        }
+
+        [Obsolete("Use AntiAliasingMode instead. This is kept in sync but will have issues.")]
+        public static ConfigEntry<int> DownscalingRate { get; private set; }
 
         #endregion
 
@@ -304,7 +311,7 @@ namespace Screencap
             AntiAliasingMode = Config.Bind(
                 "Render Settings", "Antialiasing mode",
                 AntialiasingMode.Default,
-                new ConfigDescription("Antialiasing used for rendered screenshots. Supersampling captures at a higher resolution and downscales (high VRAM usage). Multisampling captures multiple times and merges (low VRAM usage, experimental, takes longer). Only one mode can be active at a time."));
+                new ConfigDescription("Antialiasing used for rendered screenshots. Supersampling (previously called downsampling) captures at a higher resolution and downscales (high VRAM usage). Multisampling captures multiple times and merges, greatly improving visibility of thin lines while not needing a lot of VRAM, allowing larger output resolutions."));
 
 #pragma warning disable CS0618 // Type or member is obsolete
             DownscalingRate = Config.Bind(
@@ -612,7 +619,7 @@ namespace Screencap
             yield return new WaitForEndOfFrame();
 
             // Overlap offset is not useful in 360 captures, so force it to 0
-            var output = !in3D ? Capture360() : Do3DCapture(() => Capture360(), overlapOffset: 0);
+            var output = !in3D ? Capture360(only180: is180.Value) : Do3DCapture(() => Capture360(only180: is180.Value), overlapOffset: 0);
 
             FirePostCapture();
 
@@ -840,7 +847,7 @@ namespace Screencap
                 {
                     GUILayout.BeginHorizontal();
                     {
-                        for (var i = start; i < System.Math.Min(start + 4, aaModes.Length); i++)
+                        for (var i = start; i < Math.Min(start + 4, aaModes.Length); i++)
                         {
                             GUI.changed = false;
                             var mode = aaModes[i];
@@ -879,7 +886,7 @@ namespace Screencap
                 {
                     GUILayout.Label("Thickness", slidebarTextStyle, GUILayout.ExpandWidth(false));
                     GUILayout.Space(2);
-                    GuideLineThickness.Value = (int)System.Math.Round(GUILayout.HorizontalSlider(GuideLineThickness.Value, 1, 5));
+                    GuideLineThickness.Value = (int)Math.Round(GUILayout.HorizontalSlider(GuideLineThickness.Value, 1, 5));
                     GUILayout.Label($"{GuideLineThickness.Value}px", slidebarTextStyle, GUILayout.ExpandWidth(false));
                 }
                 GUILayout.EndHorizontal();
