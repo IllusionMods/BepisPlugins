@@ -17,9 +17,9 @@ namespace Screencap
         [Description("Supersampling 3x")] SuperSamplingX3 = 3,
         [Description("Supersampling 4x")] SuperSamplingX4 = 4,
 
-        [Description("Multisampling Fast")] MultiSamplingLow = 10,
+        [Description("Multisampling Low")] MultiSamplingLow = 10,
         [Description("Multisampling Medium")] MultiSamplingMedium = 11,
-        [Description("Multisampling Slow")] MultiSamplingHigh = 12,
+        [Description("Multisampling High")] MultiSamplingHigh = 12,
 
         Default = SuperSamplingX2,
     }
@@ -54,7 +54,7 @@ namespace Screencap
             {
                 case AntialiasingMode.MultiSamplingLow: return 3;
                 case AntialiasingMode.MultiSamplingMedium: return 5;
-                case AntialiasingMode.MultiSamplingHigh: return 7;
+                case AntialiasingMode.MultiSamplingHigh: return 10;
                 default: return 1;
             }
         }
@@ -78,9 +78,9 @@ namespace Screencap
                 case AntialiasingMode.SuperSamplingX2: return "2x";
                 case AntialiasingMode.SuperSamplingX3: return "3x";
                 case AntialiasingMode.SuperSamplingX4: return "4x";
-                case AntialiasingMode.MultiSamplingLow: return "MS 3";
-                case AntialiasingMode.MultiSamplingMedium: return "MS 5";
-                case AntialiasingMode.MultiSamplingHigh: return "MS 7";
+                case AntialiasingMode.MultiSamplingLow: return "MS Lo";
+                case AntialiasingMode.MultiSamplingMedium: return "MS Med";
+                case AntialiasingMode.MultiSamplingHigh: return "MS Hi";
                 default: return mode.ToString();
             }
         }

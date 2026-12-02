@@ -254,6 +254,8 @@ namespace Screencap
         public static ConfigEntry<int> ResolutionY { get; private set; }
         public static ConfigEntry<bool> ResolutionAllowExtreme { get; private set; }
         public static ConfigEntry<AntialiasingMode> AntiAliasingMode { get; private set; }
+        [System.Obsolete("Use AntiAliasingMode instead. Kept in sync with it.")]
+        public static ConfigEntry<int> DownscalingRate { get; private set; }
         public static ConfigEntry<AlphaMode> CaptureAlphaMode { get; private set; }
         public static ConfigEntry<int> UIShotUpscale { get; private set; }
         public static ConfigEntry<bool> ScreenshotMessage { get; private set; }
@@ -303,6 +305,20 @@ namespace Screencap
                 "Render Settings", "Antialiasing mode",
                 AntialiasingMode.Default,
                 new ConfigDescription("Antialiasing used for rendered screenshots. Supersampling captures at a higher resolution and downscales (high VRAM usage). Multisampling captures multiple times and merges (low VRAM usage, experimental, takes longer). Only one mode can be active at a time."));
+
+#pragma warning disable CS0618 // Type or member is obsolete
+            DownscalingRate = Config.Bind(
+                "Render Settings", "Screenshot upsampling ratio",
+                AntiAliasingMode.Value.GetDownscalingRate(),
+                new ConfigDescription("Obsolete, use Antialiasing mode instead. Kept in sync with it.", new AcceptableValueRange<int>(1, 4), new BrowsableAttribute(false)));
+            DownscalingRate.Value = AntiAliasingMode.Value.GetDownscalingRate();
+            AntiAliasingMode.SettingChanged += (sender, args) => DownscalingRate.Value = AntiAliasingMode.Value.GetDownscalingRate();
+            DownscalingRate.SettingChanged += (sender, args) =>
+            {
+                if (DownscalingRate.Value != AntiAliasingMode.Value.GetDownscalingRate())
+                    AntiAliasingMode.Value = AntialiasingModeUtils.FromDownscalingRate(DownscalingRate.Value);
+            };
+#pragma warning restore CS0618
 
             ScreenshotMessage = Config.Bind(
                 "General", "Show messages on screen",

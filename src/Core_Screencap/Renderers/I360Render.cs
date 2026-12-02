@@ -189,10 +189,12 @@ namespace Screencap
                 renderCam.rect = new Rect(0f, 0f, 1f, 1f);
                 if (jitter != Vector2.zero)
                 {
+                    // Jitter is in equirectangular output pixels, one of which spans 4 cubemap face pixels (360 degrees over faceSize vs 90 degrees over faceSize)
+                    var faceJitter = jitter * 4f;
                     renderCam.ResetProjectionMatrix();
                     var matrix = renderCam.projectionMatrix;
-                    matrix[0, 2] += 2f * jitter.x / faceSize;
-                    matrix[1, 2] += 2f * jitter.y / faceSize;
+                    matrix[0, 2] += 2f * faceJitter.x / faceSize;
+                    matrix[1, 2] += 2f * faceJitter.y / faceSize;
                     renderCam.projectionMatrix = matrix;
                 }
                 for (int i = 0; i < 6; i++)
