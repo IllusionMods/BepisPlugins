@@ -115,14 +115,16 @@ namespace Screencap
         private RenderTexture DoCaptureRender(Resolution resolution, AntialiasingMode antialiasing, AlphaMode transparencyMode)
         {
             var downscaling = antialiasing.GetDownscalingRate();
-            return BundleLoader.DoMultisampling(resolution.width, resolution.height, antialiasing.GetMultisamplingGridSize(), () => transparencyMode == AlphaMode.None ? CaptureOpaque(resolution.width, resolution.height, downscaling) : CaptureTransparent(resolution.width, resolution.height, downscaling));
+            var grid = antialiasing.GetMultisamplingGridSize();
+            return BundleLoader.DoMultisampling(resolution.width, resolution.height, grid, offset =>
+                transparencyMode == AlphaMode.None ? CaptureOpaque(resolution.width, resolution.height, downscaling, offset) : CaptureTransparent(resolution.width, resolution.height, downscaling, offset));
         }
 
         /// <summary>
         /// Captures an opaque screenshot at specified resolution with optional upsampling.
         /// Handles depth of field adjustments for the capture.
         /// </summary>
-        private static RenderTexture CaptureOpaque(int width, int height, int downscaling)
+        private static RenderTexture CaptureOpaque(int width, int height, int downscaling, Vector2 jitter)
         {
             var scaledWidth = width * downscaling;
             var scaledHeight = height * downscaling;
@@ -139,7 +141,7 @@ namespace Screencap
                 dof.maxBlurSize *= ratio * downscaling;
             }
 
-            var colour = CaptureScreen(scaledWidth, scaledHeight, false);
+            var colour = CaptureScreen(scaledWidth, scaledHeight, false, jitter * downscaling);
 
             if (downscaling > 1)
                 colour = BundleLoader.ScaleTex(colour, width, height);
@@ -156,7 +158,7 @@ namespace Screencap
         /// Captures a transparent screenshot by disabling background and compositing alpha.
         /// Temporarily modifies scene settings to achieve transparency.
         /// </summary>
-        private static RenderTexture CaptureTransparent(int width, int height, int downscaling)
+        private static RenderTexture CaptureTransparent(int width, int height, int downscaling, Vector2 jitter)
         {
             var scaledWidth = width * downscaling;
             var scaledHeight = height * downscaling;
@@ -171,7 +173,7 @@ namespace Screencap
                 dof.maxBlurSize *= ratio * downscaling;
             }
 
-            var colour = CaptureScreen(scaledWidth, scaledHeight, false);
+            var colour = CaptureScreen(scaledWidth, scaledHeight, false, jitter * downscaling);
 
             var ppl = cam.GetComponent<PostProcessLayer>();
             if (ppl != null) ppl.enabled = false;
@@ -190,7 +192,7 @@ namespace Screencap
                 else dof = null;
             }
 
-            var mask = CaptureScreen(scaledWidth, scaledHeight, true);
+            var mask = CaptureScreen(scaledWidth, scaledHeight, true, jitter * downscaling);
 
             if (ppl != null) ppl.enabled = true;
             if (dof != null) dof.enabled = true;
@@ -302,7 +304,7 @@ namespace Screencap
             }
         }
 
-        private static RenderTexture CaptureScreen(int width, int height, bool alpha)
+        private static RenderTexture CaptureScreen(int width, int height, bool alpha, Vector2 jitter = default)
         {
             // Temporarily disable ambient occlusion to prevent artifacts
             var aos = DisableAmbientOcclusion();
@@ -328,7 +330,7 @@ namespace Screencap
             cam.backgroundColor = alpha ? new Color(0, 0, 0, 0) : oldBg;
             cam.targetTexture = rt;
 
-            cam.Render();
+            BundleLoader.RenderWithJitter(cam, jitter, width, height, cam.Render);
 
             cam.clearFlags = oldCf;
             cam.backgroundColor = oldBg;

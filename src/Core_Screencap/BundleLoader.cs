@@ -103,32 +103,61 @@ namespace Screencap
             if (Math.Max(1, sampleGridSize) <= 1)
                 return capture();
 
+            return DoMultisampling(resolutionX, resolutionY, sampleGridSize, offset =>
+            {
+                RenderTexture result = null;
+                RenderWithJitter(main, offset, resolutionX, resolutionY, () => result = capture());
+                return result;
+            });
+        }
+
+        /// <summary>
+        /// Applies a sub-pixel jitter to the camera projection matrix and invokes <paramref name="render"/>.
+        /// The jitter is applied in Camera.onPreRender so it runs after post-process layers (e.g. PostProcessLayer) reset the projection during culling.
+        /// </summary>
+        public static void RenderWithJitter(Camera cam, Vector2 jitter, int resolutionX, int resolutionY, Action render)
+        {
+            if (jitter == Vector2.zero)
+            {
+                render();
+                return;
+            }
+
+            Camera.CameraCallback applyJitter = c =>
+            {
+                if (c == cam)
+                    ApplyJitter(cam, jitter, resolutionX, resolutionY);
+            };
+
+            Camera.onPreRender += applyJitter;
             try
             {
-                return DoMultisampling(resolutionX, resolutionY, sampleGridSize, offset =>
-                {
-                    main.ResetProjectionMatrix();
-
-                    var matrix = main.projectionMatrix;
-                    if (main.orthographic)
-                    {
-                        matrix[0, 3] += 2f * offset.x / resolutionX;
-                        matrix[1, 3] += 2f * offset.y / resolutionY;
-                    }
-                    else
-                    {
-                        matrix[0, 2] += 2f * offset.x / resolutionX;
-                        matrix[1, 2] += 2f * offset.y / resolutionY;
-                    }
-
-                    main.projectionMatrix = matrix;
-                    return capture();
-                });
+                render();
             }
             finally
             {
-                main.ResetProjectionMatrix();
+                Camera.onPreRender -= applyJitter;
+                cam.ResetProjectionMatrix();
             }
+        }
+
+        private static void ApplyJitter(Camera cam, Vector2 jitter, int resolutionX, int resolutionY)
+        {
+            cam.ResetProjectionMatrix();
+
+            var matrix = cam.projectionMatrix;
+            if (cam.orthographic)
+            {
+                matrix[0, 3] += 2f * jitter.x / resolutionX;
+                matrix[1, 3] += 2f * jitter.y / resolutionY;
+            }
+            else
+            {
+                matrix[0, 2] += 2f * jitter.x / resolutionX;
+                matrix[1, 2] += 2f * jitter.y / resolutionY;
+            }
+
+            cam.projectionMatrix = matrix;
         }
 
         /// <summary>

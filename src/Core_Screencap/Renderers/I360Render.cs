@@ -187,21 +187,13 @@ namespace Screencap
                 renderCam.fieldOfView = 90f;
                 renderCam.aspect = 1f;
                 renderCam.rect = new Rect(0f, 0f, 1f, 1f);
-                if (jitter != Vector2.zero)
-                {
-                    // Jitter is in equirectangular output pixels, one of which spans 4 cubemap face pixels (360 degrees over faceSize vs 90 degrees over faceSize)
-                    var faceJitter = jitter * 4f;
-                    renderCam.ResetProjectionMatrix();
-                    var matrix = renderCam.projectionMatrix;
-                    matrix[0, 2] += 2f * faceJitter.x / faceSize;
-                    matrix[1, 2] += 2f * faceJitter.y / faceSize;
-                    renderCam.projectionMatrix = matrix;
-                }
+                // Jitter is in equirectangular output pixels, one of which spans 4 cubemap face pixels (360 degrees over faceSize vs 90 degrees over faceSize)
+                var faceJitter = jitter * 4f;
                 for (int i = 0; i < 6; i++)
                 {
                     renderCam.transform.rotation = Quaternion.LookRotation(FaceDirections[i], FaceUpVectors[i]);
                     renderCam.targetTexture = faceTarget;
-                    renderCam.Render();
+                    BundleLoader.RenderWithJitter(renderCam, faceJitter, faceSize, faceSize, renderCam.Render);
                     renderCam.targetTexture = targetTexture;
 
                     Graphics.SetRenderTarget(flipped);
@@ -226,8 +218,6 @@ namespace Screencap
                 renderCam.rect = rect;
                 renderCam.targetTexture = targetTexture;
                 renderCam.stereoTargetEye = stereoEye;
-                if (jitter != Vector2.zero)
-                    renderCam.ResetProjectionMatrix();
                 RenderTexture.ReleaseTemporary(faceTarget);
                 RenderTexture.ReleaseTemporary(flipped);
             }
