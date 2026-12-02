@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -21,7 +22,7 @@ namespace Screencap
     /// - Custom resolution screenshots
     /// - Transparency support
     /// - Upsampling for higher quality
-    /// - Guide lines for composition
+    /// - Guiding lines for composition
     /// - Saved resolution presets
     /// </summary>
     [BepInPlugin(GUID, PluginName, Version)]
@@ -512,7 +513,7 @@ namespace Screencap
                 prefix += "-";
 
             var now = DateTime.Now;
-            var date = now.ToString("yyyy-MM-dd_HH-mm-ss");
+            var date = now.ToString("yyyy-MM-dd_HH-mm-ss", CultureInfo.InvariantCulture);
 
             // Legacy AI/HS2 filenames
             // $"AI_{DateTime.Now:yyyy-MM-dd-HH-mm-ss-fff}.png"
@@ -545,7 +546,7 @@ namespace Screencap
             var basePath = Path.GetFullPath(Path.Combine(ScreenshotDir, prefix + filename));
 
             var fullPath = basePath == _lastCaptureFilename
-                ? basePath.Substring(0, basePath.Length - extension.Length - 1) + "_" + now.ToString("fff") + "." + extension
+                ? basePath.Substring(0, basePath.Length - extension.Length - 1) + "_" + now.ToString("fff", CultureInfo.InvariantCulture) + "." + extension
                 : basePath;
             _lastCaptureFilename = basePath;
 
@@ -621,7 +622,7 @@ namespace Screencap
         /// - Resolution settings and presets
         /// - Upsampling options
         /// - Transparency toggle
-        /// - Guide line settings
+        /// - Guiding line settings
         /// - Screenshot capture buttons
         /// </summary>
         private void WindowFunction(int windowID)
@@ -845,7 +846,7 @@ namespace Screencap
             }
             GUILayout.EndVertical();
 
-            // Guide line settings section
+            // Guiding lines settings section
             GUILayout.BeginVertical(GUI.skin.box);
             {
                 GUILayout.Label("Guide lines", titleStyle);
