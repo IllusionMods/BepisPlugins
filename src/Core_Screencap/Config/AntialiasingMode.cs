@@ -1,25 +1,47 @@
 using System.ComponentModel;
 using UnityEngine;
 
-#pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
-
 namespace Screencap
 {
     /// <summary>  
-    /// Different types of transparency used in screenshots.
+    /// Different types of edge smoothing used in screenshots (separate from the game's own AA solution).
     /// </summary>  
     public enum AntialiasingMode
     {
+        /// <summary>
+        /// No additional antialiasing is applied (game's own AA still takes effect).
+        /// </summary>
         [Description("No antialiasing")] None = 0,
 
+        /// <summary>
+        /// Supersampling with a factor of 2 - the rendered image is twice the size and then scaled down.
+        /// </summary>
         [Description("Supersampling 2x")] SuperSamplingX2 = 2,
+        /// <summary>
+        /// Supersampling with a factor of 3 - the rendered image is 3x the size and then scaled down.
+        /// </summary>
         [Description("Supersampling 3x")] SuperSamplingX3 = 3,
+        /// <summary>
+        /// Supersampling with a factor of 4 - the rendered image is 4x the size and then scaled down.
+        /// </summary>
         [Description("Supersampling 4x")] SuperSamplingX4 = 4,
 
+        /// <summary>
+        /// Multisampling with a low sample count. Fastest but can leave some jagged edges. Best for video generation.
+        /// </summary>
         [Description("Multisampling Low")] MultiSamplingLow = 10,
+        /// <summary>
+        /// Multisampling with a medium sample count. Very good quality and performance. Best for screenshots.
+        /// </summary>
         [Description("Multisampling Medium")] MultiSamplingMedium = 11,
+        /// <summary>
+        /// Multisampling with a high sample count. Slow and basically the same as medium in most cases.
+        /// </summary>
         [Description("Multisampling High")] MultiSamplingHigh = 12,
 
+        /// <summary>
+        /// Default antialiasing mode
+        /// </summary>
         Default = SuperSamplingX2,
     }
 

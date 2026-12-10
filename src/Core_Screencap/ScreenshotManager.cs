@@ -237,6 +237,9 @@ namespace Screencap
             return Capture360(resolution.HasValue ? (Resolution360Size?)resolution.Value : null, faceCameraDirection, is180.Value, AntiAliasingMode.Value);
         }
 
+        /// <summary>
+        /// Old downsampling setting, no longer used. Use <see cref="AntiAliasingMode"/> instead.
+        /// </summary>
         [Obsolete("Use AntiAliasingMode instead. This is kept in sync but will have issues.")]
         public static ConfigEntry<int> DownscalingRate { get; private set; }
 
