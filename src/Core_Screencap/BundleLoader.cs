@@ -100,11 +100,78 @@ namespace Screencap
         {
             var main = Camera.main ?? throw new ArgumentNullException("Camera.main");
 
+            if (Math.Max(1, sampleGridSize) <= 1)
+                return capture();
+
+            return DoMultisampling(resolutionX, resolutionY, sampleGridSize, offset =>
+            {
+                RenderTexture result = null;
+                RenderWithJitter(main, offset, resolutionX, resolutionY, () => result = capture());
+                return result;
+            });
+        }
+
+        /// <summary>
+        /// Applies a sub-pixel jitter to the camera projection matrix and invokes <paramref name="render"/>.
+        /// The jitter is applied in Camera.onPreRender so it runs after post-process layers (e.g. PostProcessLayer) reset the projection during culling.
+        /// </summary>
+        public static void RenderWithJitter(Camera cam, Vector2 jitter, int resolutionX, int resolutionY, Action render)
+        {
+            if (jitter == Vector2.zero)
+            {
+                render();
+                return;
+            }
+
+            Camera.CameraCallback applyJitter = c =>
+            {
+                if (c == cam)
+                {
+                    cam.ResetProjectionMatrix();
+
+                    var matrix = cam.projectionMatrix;
+                    if (cam.orthographic)
+                    {
+                        matrix[0, 3] += 2f * jitter.x / resolutionX;
+                        matrix[1, 3] += 2f * jitter.y / resolutionY;
+                    }
+                    else
+                    {
+                        matrix[0, 2] += 2f * jitter.x / resolutionX;
+                        matrix[1, 2] += 2f * jitter.y / resolutionY;
+                    }
+
+                    cam.projectionMatrix = matrix;
+                }
+            };
+
+            Camera.onPreRender += applyJitter;
+            try
+            {
+                render();
+            }
+            finally
+            {
+                Camera.onPreRender -= applyJitter;
+                cam.ResetProjectionMatrix();
+            }
+        }
+
+        /// <summary>
+        /// Performs multisampling by capturing multiple times, each time with a different sub-pixel offset in the range [-0.5, 0.5] (in pixels of the output), and accumulating them into a single render texture.
+        /// </summary>
+        /// <param name="resolutionX">The width of the screenshot in pixels.</param>
+        /// <param name="resolutionY">The height of the screenshot in pixels.</param>
+        /// <param name="sampleGridSize">The size of the grid used for sampling, determining the number of samples taken (total samples = size * size).</param>
+        /// <param name="capture">A function that captures a sample for the given sub-pixel offset. Must be the same resolution as given in parameters.</param>
+        /// <returns>A render texture containing the accumulated result of the samples.</returns>
+        public static RenderTexture DoMultisampling(int resolutionX, int resolutionY, int sampleGridSize, Func<Vector2, RenderTexture> capture)
+        {
             var gridCount = Math.Max(1, sampleGridSize);
             var sampleCount = gridCount * gridCount;
 
-            if(sampleCount <= 1)
-                return capture();
+            if (sampleCount <= 1)
+                return capture(Vector2.zero);
 
             var accumulator = RenderTexture.GetTemporary(resolutionX, resolutionY, 0, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Default, 1);
             var prevActive = RenderTexture.active;
@@ -118,32 +185,13 @@ namespace Screencap
                 {
                     for (int gx = 0; gx < gridCount; gx++)
                     {
-                        main.ResetProjectionMatrix();
-
-                        var matrix = main.projectionMatrix;
-                        float offsetX = (gx + 0.5f) / gridCount - 0.5f;
-                        float offsetY = (gy + 0.5f) / gridCount - 0.5f;
-                        if (main.orthographic)
-                        {
-                            matrix[0, 3] += 2f * offsetX / resolutionX;
-                            matrix[1, 3] += 2f * offsetY / resolutionY;
-                        }
-                        else
-                        {
-                            matrix[0, 2] += 2f * offsetX / resolutionX;
-                            matrix[1, 2] += 2f * offsetY / resolutionY;
-                        }
-
-                        main.projectionMatrix = matrix;
-
-                        var sample = capture();
+                        var offset = new Vector2((gx + 0.5f) / gridCount - 0.5f, (gy + 0.5f) / gridCount - 0.5f);
+                        var sample = capture(offset);
 
                         Graphics.Blit(sample, accumulator, MatAccumulate);
                         RenderTexture.ReleaseTemporary(sample);
                     }
                 }
-
-                main.ResetProjectionMatrix();
 
                 var result = RenderTexture.GetTemporary(resolutionX, resolutionY, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
                 MatNormalize.SetFloat(SampleCountNameID, sampleCount);
