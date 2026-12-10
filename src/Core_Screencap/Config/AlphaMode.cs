@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.Linq;
+using UnityEngine;
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
@@ -26,24 +27,19 @@ namespace Screencap
 
     internal static class AlphaModeUtils
     {
-        private static string GetDisplayName(this AlphaMode mode)
+        private static GUIContent GetContent(this AlphaMode mode)
         {
             switch (mode)
             {
-                case AlphaMode.None:
-                    return "No";
+                case AlphaMode.None: return new GUIContent("No", "Keep opaque background");
 #if HS2 || AI
-                case AlphaMode.composite:
-                    return "Composite";
+                case AlphaMode.composite: return new GUIContent("Composite", "Gradual transparency");
 #else
-                case AlphaMode.blackout:
-                    return "Cutout";
-                case AlphaMode.rgAlpha:
-                    return "Gradual";
+                case AlphaMode.blackout: return new GUIContent("Cutout", "Hard edge cut out");
+                case AlphaMode.rgAlpha: return new GUIContent("Gradual", "Gradual transparency");
 #endif
-                default:
-                    return null;
-            };
+                default: return new GUIContent(mode.ToString());
+            }
         }
 
         public static readonly AlphaMode Default =
@@ -53,6 +49,6 @@ namespace Screencap
             AlphaMode.rgAlpha;
 #endif
 
-        public static readonly string[] AllModes = Enum.GetValues(typeof(AlphaMode)).Cast<AlphaMode>().OrderBy(x => (int)x).Select(x => x.GetDisplayName()).ToArray();
+        public static readonly GUIContent[] AllModes = Enum.GetValues(typeof(AlphaMode)).Cast<AlphaMode>().OrderBy(x => (int)x).Select(GetContent).ToArray();
     }
 }
