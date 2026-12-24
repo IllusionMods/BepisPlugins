@@ -216,7 +216,7 @@ namespace Sideloader
                     if (cache.Count > 0 && DebugLogging.Value)
                         lock (Logger) Logger.LogDebug($"Cache MISS for {newInfo.FileName}  -  {(cachedInfo != null ? "size/date changed" : "new file")}");
 
-                    // Add to the mod list first so that it gets saved to the cache even if it throws an exception
+                    // Add to the mod list first so that it gets saved to the cache even if it's invalid (unless the file could not be read at all)
                     Zipmods.Add(newInfo.FileName, newInfo);
 
                     needToBeLoaded.Add(newInfo);
@@ -255,6 +255,7 @@ namespace Sideloader
                         var msg = $"Failed to load archive \"{newInfo.RelativeFileName}\" with error: {(isIoError ? ex.Message : ex.ToString())}";
                         lock (Logger) Logger.LogError(msg);
                         newInfo.Error = msg;
+                        newInfo.FailedToRead = ex is IOException || ex is UnauthorizedAccessException;
                         newInfo.Dispose();
                         return false;
                     }
@@ -735,8 +736,9 @@ namespace Sideloader
                 // Serialize in multiple threads to speed things up a little.
                 // Scaling kind of sucks above 2 threads. Cache read: 938ms using 1 thread, 691ms using 2 threads, 665ms using 3 threads
                 // Some items take much longer to serialize/deserialize making threads finish very unevenly, probably manifest size?
-                var threadCount = Mathf.Clamp(Zipmods.Count / 1500, 1, SystemInfo.processorCount);
-                var modsPerThread = (Zipmods.Count / threadCount) + 1;
+                var modsToCache = Zipmods.Values.Where(x => !x.FailedToRead).ToList();
+                var threadCount = Mathf.Clamp(modsToCache.Count / 1500, 1, SystemInfo.processorCount);
+                var modsPerThread = (modsToCache.Count / threadCount) + 1;
 
                 var wait = new ManualResetEvent(false);
                 var finished = 0;
@@ -751,7 +753,7 @@ namespace Sideloader
                         {
                             using (var fileStream = File.OpenWrite(filename))
                             {
-                                var toSerialize = Zipmods.Values.Skip(modsToSkip).Take(modsPerThread).ToList();
+                                var toSerialize = modsToCache.Skip(modsToSkip).Take(modsPerThread).ToList();
 #if KK
                                 LZ4MessagePackSerializer.Serialize(fileStream, toSerialize);
 #else
