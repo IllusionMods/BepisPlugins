@@ -37,6 +37,10 @@ namespace Sideloader
 
         [IgnoreMember] private ZipFile _zipFile;
         [IgnoreMember] public bool Loaded;
+        /// <summary>
+        /// The file could not be read (e.g. it was locked by another process). This says nothing about the zipmod itself, so it must not be cached.
+        /// </summary>
+        [IgnoreMember] public bool FailedToRead;
         [IgnoreMember] public bool Valid => Manifest != null && Error == null;
 
         [SerializationConstructor]
