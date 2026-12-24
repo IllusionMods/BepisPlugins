@@ -167,11 +167,19 @@ namespace Screencap
         private static readonly Vector3[] FaceDirections = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
         private static readonly Vector3[] FaceUpVectors = { Vector3.up, Vector3.up, Vector3.back, Vector3.forward, Vector3.up, Vector3.up };
 
+        /// Extra area rendered on each side of a cubemap face, as a fraction of the face size.
+        /// Screen effects like bloom only know what is inside of the rendered image, so without this they get cut off at the face edges and leave visible seams.
+        private const float FaceMargin = 1f / 8f;
+
         /// Renders the cubemap one face at a time instead of using Camera.RenderToCubemap.
         /// RenderToCubemap renders a single stream and drops transparent-queue objects, which loses placed items.
         private static void RenderCubemapFaces(Camera renderCam, RenderTexture cubemap, int faceSize, Vector2 jitter)
         {
-            var faceTarget = RenderTexture.GetTemporary(faceSize, faceSize, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
+            var margin = Mathf.Clamp((SystemInfo.maxTextureSize - faceSize) / 2, 0, Mathf.RoundToInt(faceSize * FaceMargin));
+            var renderSize = faceSize + margin * 2;
+            var faceArea = new Rect((float)margin / renderSize, (float)margin / renderSize, (float)faceSize / renderSize, (float)faceSize / renderSize);
+
+            var faceTarget = RenderTexture.GetTemporary(renderSize, renderSize, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
             var flipped = RenderTexture.GetTemporary(faceSize, faceSize, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default, 1);
             var flippedId = new RenderTargetIdentifier(flipped);
             var cubemapId = new RenderTargetIdentifier(cubemap);
@@ -184,7 +192,8 @@ namespace Screencap
             try
             {
                 renderCam.stereoTargetEye = StereoTargetEyeMask.None;
-                renderCam.fieldOfView = 90f;
+                // 90 degrees for the face itself, plus the margins
+                renderCam.fieldOfView = 2f * Mathf.Atan((float)renderSize / faceSize) * Mathf.Rad2Deg;
                 renderCam.aspect = 1f;
                 renderCam.rect = new Rect(0f, 0f, 1f, 1f);
                 // Jitter is in equirectangular output pixels, one of which spans 4 cubemap face pixels (360 degrees over faceSize vs 90 degrees over faceSize)
@@ -193,14 +202,14 @@ namespace Screencap
                 {
                     renderCam.transform.rotation = Quaternion.LookRotation(FaceDirections[i], FaceUpVectors[i]);
                     renderCam.targetTexture = faceTarget;
-                    BundleLoader.RenderWithJitter(renderCam, faceJitter, faceSize, faceSize, renderCam.Render);
+                    BundleLoader.RenderWithJitter(renderCam, faceJitter, renderSize, renderSize, renderCam.Render);
                     renderCam.targetTexture = targetTexture;
 
                     Graphics.SetRenderTarget(flipped);
                     GL.Clear(true, true, new Color(0f, 0f, 0f, 0f));
                     GL.PushMatrix();
                     GL.LoadPixelMatrix(0f, faceSize, faceSize, 0f);
-                    Graphics.DrawTexture(new Rect(0f, faceSize, faceSize, -faceSize), faceTarget, _flipMaterial);
+                    Graphics.DrawTexture(new Rect(0f, faceSize, faceSize, -faceSize), faceTarget, faceArea, 0, 0, 0, 0, _flipMaterial);
                     GL.PopMatrix();
 
                     var cmd = new CommandBuffer();
