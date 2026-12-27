@@ -93,7 +93,7 @@ namespace Sideloader
                 }
 #endif
 #if KKS
-                else if (path == "custom/customscenelist/")
+                else if (path == "custom/customscenelist/" || path == "vr/h/common/")
                 {
                     foreach (var assetBundleName in BundleManager.Bundles.Keys.Where(x => x.StartsWith(path)))
                         if (!__result.Contains(assetBundleName))
