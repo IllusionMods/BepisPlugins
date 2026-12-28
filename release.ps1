@@ -5,11 +5,34 @@ else {
     $dir = $PSScriptRoot + "\bin\"
 }
 
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+
 $copy = $dir + "\copy\BepInEx" 
 Remove-Item -Force -Path ($copy) -Recurse -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path ($copy + "\plugins") | Out-Null
 
 New-Item -ItemType Directory -Force -Path ($dir + "\out") | Out-Null
+
+# Compress-Archive in Windows PowerShell writes paths with backslashes, which are not extracted properly outside of Windows
+function CompressDirectory ($directory, $zipPath)
+{
+    $rootLength = (Split-Path $directory -Parent).TrimEnd("\").Length + 1
+
+    Remove-Item -Force -Path $zipPath -ErrorAction SilentlyContinue
+    $zip = [System.IO.Compression.ZipFile]::Open($zipPath, "Create")
+    try
+    {
+        foreach ($file in Get-ChildItem -Path $directory -Recurse -File -Force)
+        {
+            $entryName = $file.FullName.Substring($rootLength).Replace("\", "/")
+            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, $entryName, "Optimal") | Out-Null
+        }
+    }
+    finally
+    {
+        $zip.Dispose()
+    }
+}
 
 function CreateZip ($element)
 {
@@ -49,7 +72,7 @@ function CreateZip ($element)
     
     & robocopy ($dir + "\BepInEx\patchers\") ($copy + "\patchers") ($element + "_*.*") /R:5 /W:5 /nfl /ndl /njh /njs /ns /nc /np
 
-    Compress-Archive -Path $copy -Force -CompressionLevel "Optimal" -DestinationPath ($dir + "out\" + $element + "_BepisPlugins_" + $ver + ".zip")
+    CompressDirectory (Get-Item $copy).FullName ($dir + "out\" + $element + "_BepisPlugins_" + $ver + ".zip")
 }
 
 $array = Get-ChildItem -Path ($dir + "\BepInEx\plugins\") -Filter "*_BepisPlugins"
